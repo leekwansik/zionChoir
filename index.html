@@ -5,48 +5,127 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>찬양 연습 도우미</title>
     <style>
-        body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f4f4f9; }
-        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; text-align: center; }
-        h1 { color: #333; margin: 0; font-size: 24px; }
-        .date-picker { width: 100%; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #ddd; margin: 15px 0; box-sizing: border-box; }
-        .song-item { background: #fff; padding: 15px; margin: 10px 0; border-radius: 10px; border-left: 5px solid #007aff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
-        .song-title { flex: 1; cursor: pointer; }
-        .delete-btn { background: #ff3b30; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-left: 10px; }
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; margin: 0; padding: 15px; background: #f4f4f9; }
+
+        /* 카드 */
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 15px; text-align: center; }
+        h1 { color: #333; margin: 0 0 4px 0; font-size: 22px; }
+
+        /* 달력 */
+        .calendar-wrap { background: white; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 15px; padding: 15px; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cal-header h2 { margin: 0; font-size: 18px; }
+        .cal-nav { background: none; border: none; font-size: 20px; cursor: pointer; padding: 5px 10px; color: #007aff; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+        .cal-day-label { text-align: center; font-size: 12px; color: #999; padding: 4px 0; font-weight: bold; }
+        .cal-day-label:first-child { color: #ff3b30; }
+        .cal-day-label:last-child { color: #007aff; }
+        .cal-day { text-align: center; padding: 6px 2px; border-radius: 8px; cursor: pointer; font-size: 14px; position: relative; min-height: 36px; }
+        .cal-day:hover { background: #f0f0f0; }
+        .cal-day.today { font-weight: bold; color: #007aff; }
+        .cal-day.selected { background: #007aff; color: white; border-radius: 8px; }
+        .cal-day.selected.today { background: #007aff; }
+        .cal-day.other-month { color: #ccc; }
+        .cal-day.sunday { color: #ff3b30; }
+        .cal-day.saturday { color: #007aff; }
+        .cal-day.selected { color: white !important; }
+        .cal-dot { width: 5px; height: 5px; background: #ff9500; border-radius: 50%; margin: 2px auto 0; }
+
+        /* 검색 */
+        .search-wrap { background: white; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 15px; padding: 12px 15px; display: flex; gap: 8px; }
+        .search-wrap input { flex: 1; border: 1px solid #ddd; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+        .search-wrap button { background: #007aff; color: white; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+        #searchResult { margin-bottom: 15px; }
+
+        /* 곡 목록 */
+        .song-item { background: #fff; padding: 13px 15px; margin: 8px 0; border-radius: 10px; border-left: 5px solid #007aff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .song-title { flex: 1; cursor: pointer; font-size: 15px; }
+        .btn-edit { background: #ff9500; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-left: 6px; }
+        .btn-del { background: #ff3b30; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-left: 6px; }
+
+        /* 링크 버튼 */
         .link-btn { display: block; padding: 12px; margin: 8px 0; background: #007aff; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; text-align: center; }
-        .admin-section { margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px; text-align: center; }
-        .btn-secondary { background: #666; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; }
+
+        /* 하단 */
+        .bottom-section { margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; text-align: center; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
         .btn-add { background: #34c759; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+        .btn-all { background: #5856d6; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+        .btn-secondary { background: #666; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+
+        /* 모달 */
         .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; z-index:1000; }
-        .modal-content { background:white; padding:20px; border-radius:15px; width:90%; max-width:400px; max-height:80vh; overflow-y:auto; }
-        input[type=text] { width:100%; padding:10px; margin:5px 0; box-sizing:border-box; border-radius:5px; border:1px solid #ccc; }
-        label { font-size:13px; color:#555; margin-top:8px; display:block; }
+        .modal-content { background:white; padding:20px; border-radius:15px; width:90%; max-width:420px; max-height:85vh; overflow-y:auto; }
+        input[type=text], input[type=search] { width:100%; padding:10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; font-size:14px; }
+        label { font-size:12px; color:#555; margin-top:8px; display:block; font-weight: bold; }
         .btn-save { background:#007aff; color:white; border:none; padding:12px; width:100%; border-radius:8px; font-size:16px; cursor:pointer; margin-top:10px; }
         .btn-cancel { background:#ccc; color:#333; border:none; padding:12px; width:100%; border-radius:8px; font-size:16px; cursor:pointer; margin-top:5px; }
+
+        /* 전체 곡 목록 */
+        .all-song-item { padding: 12px 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .all-song-item:hover { background: #f9f9f9; }
+        .all-song-date { font-size: 11px; color: #999; margin-top: 3px; }
+
+        /* 알림 토스트 */
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 25px; font-size: 14px; z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            h1 { font-size: 18px; }
+        }
     </style>
 </head>
 <body>
 
+    <!-- 헤더 카드 -->
     <div class="card">
         <h1 id="churchName">교회 이름 로딩 중...</h1>
-        <p id="adminStatus" style="color:#666; font-size:12px;">일반 사용자 모드</p>
-        <input type="date" id="dateInput" class="date-picker">
-        <h3 id="selectedDateText">날짜를 선택하세요</h3>
+        <p id="adminStatus" style="color:#999; font-size:12px; margin:4px 0 0 0;">일반 사용자 모드</p>
     </div>
 
+    <!-- 달력 -->
+    <div class="calendar-wrap">
+        <div class="cal-header">
+            <button class="cal-nav" id="prevMonth">&#8249;</button>
+            <h2 id="calTitle"></h2>
+            <button class="cal-nav" id="nextMonth">&#8250;</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <!-- 선택된 날짜 표시 -->
+    <div style="text-align:center; margin-bottom:10px;">
+        <span id="selectedDateText" style="font-size:15px; font-weight:bold; color:#333;">날짜를 선택하세요</span>
+    </div>
+
+    <!-- 검색 -->
+    <div class="search-wrap">
+        <input type="search" id="searchInput" placeholder="🔍 곡 제목으로 검색...">
+        <button id="searchBtn">검색</button>
+    </div>
+    <div id="searchResult"></div>
+
+    <!-- 곡 목록 -->
     <div id="songList"></div>
 
-    <div id="addSongSection" style="display:none; text-align:center; margin:10px 0;">
-        <button class="btn-add" id="addSongBtn">+ 찬양 추가</button>
-    </div>
-
-    <div class="admin-section">
+    <!-- 하단 버튼 -->
+    <div class="bottom-section">
+        <div id="addSongSection" style="display:none;">
+            <button class="btn-add" id="addSongBtn">+ 찬양 추가</button>
+        </div>
+        <button class="btn-all" id="allSongsBtn">📋 전체 곡 목록</button>
         <button id="loginBtn" class="btn-secondary">관리자 로그인</button>
     </div>
+
+    <!-- 토스트 알림 -->
+    <div class="toast" id="toast"></div>
 
     <!-- 상세 보기 모달 -->
     <div id="detailModal" class="modal">
         <div class="modal-content">
-            <h2 id="detailTitle"></h2>
+            <h2 id="detailTitle" style="margin-top:0;"></h2>
+            <p id="detailDate" style="color:#999; font-size:13px; margin:0 0 10px 0;"></p>
             <div id="detailLinks"></div>
             <button class="btn-cancel" id="closeDetailBtn">닫기</button>
         </div>
@@ -73,136 +152,333 @@
         </div>
     </div>
 
-    <!-- Firebase SDK는 body 맨 끝에 -->
+    <!-- 전체 곡 목록 모달 -->
+    <div id="allSongsModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">📋 전체 곡 목록</h2>
+            <div id="allSongsList"></div>
+            <button class="btn-cancel" id="closeAllBtn">닫기</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
     <script>
+        // ── Firebase 초기화 ──
         const firebaseConfig = {
             databaseURL: "https://gen-lang-client-0128521232-default-rtdb.asia-southeast1.firebasedatabase.app"
         };
         firebase.initializeApp(firebaseConfig);
-        const database = firebase.database();
+        const db = firebase.database();
 
+        // ── 상태 변수 ──
         let isAdmin = false;
         let adminPassword = "1234";
         let selectedDate = "";
-        let editingKey = null; // 수정 중인 곡의 key
+        let editingKey = null;
+        let calYear, calMonth;
+        let scheduledDates = {}; // 일정 있는 날짜 캐시
 
-        // 오늘 날짜 기본 설정
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('dateInput').value = today;
-        updateDate(today);
+        // ── 토스트 알림 ──
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
 
-        // 교회 이름 및 설정 로드
-        database.ref('settings').on('value', (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-                document.getElementById('churchName').innerText = data.churchName || "찬양 연습 도우미";
-                adminPassword = data.adminPassword || "1234";
+        // ── 교회 이름/설정 로드 ──
+        db.ref('settings').on('value', (snap) => {
+            const d = snap.val();
+            if (d) {
+                document.getElementById('churchName').innerText = d.churchName || "찬양 연습 도우미";
+                adminPassword = d.adminPassword || "1234";
             }
         });
 
-        // 날짜 변경
-        document.getElementById('dateInput').addEventListener('change', (e) => {
-            updateDate(e.target.value);
-        });
+        // ── 달력 ──
+        const today = new Date();
+        calYear = today.getFullYear();
+        calMonth = today.getMonth();
+        selectedDate = today.toISOString().split('T')[0];
+        document.getElementById('selectedDateText').innerText = "선택된 날짜: " + selectedDate;
 
-        function updateDate(date) {
-            selectedDate = date;
-            document.getElementById('selectedDateText').innerText = "선택된 날짜: " + date;
-            loadSongs(date);
+        // 해당 월의 일정 있는 날짜 로드
+        function loadScheduledDates(year, month) {
+            // songs/ 하위 키들을 읽어서 해당 월 날짜만 필터
+            db.ref('songs').once('value', (snap) => {
+                scheduledDates = {};
+                if (snap.val()) {
+                    Object.keys(snap.val()).forEach(dateKey => {
+                        const d = new Date(dateKey);
+                        if (d.getFullYear() === year && d.getMonth() === month) {
+                            scheduledDates[dateKey] = true;
+                        }
+                    });
+                }
+                renderCalendar(year, month);
+            });
         }
 
+        function renderCalendar(year, month) {
+            const days = ['일','월','화','수','목','금','토'];
+            const monthNames = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+            document.getElementById('calTitle').innerText = year + '년 ' + monthNames[month];
+
+            const grid = document.getElementById('calGrid');
+            grid.innerHTML = '';
+
+            // 요일 헤더
+            days.forEach(d => {
+                const el = document.createElement('div');
+                el.className = 'cal-day-label';
+                el.innerText = d;
+                grid.appendChild(el);
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const lastDate = new Date(year, month + 1, 0).getDate();
+            const prevLastDate = new Date(year, month, 0).getDate();
+            const todayStr = today.toISOString().split('T')[0];
+
+            // 이전달 빈칸
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const el = document.createElement('div');
+                el.className = 'cal-day other-month';
+                el.innerText = prevLastDate - i;
+                grid.appendChild(el);
+            }
+
+            // 이번달
+            for (let d = 1; d <= lastDate; d++) {
+                const el = document.createElement('div');
+                const dow = new Date(year, month, d).getDay();
+                const dateStr = year + '-' + String(month+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+
+                let cls = 'cal-day';
+                if (dow === 0) cls += ' sunday';
+                if (dow === 6) cls += ' saturday';
+                if (dateStr === todayStr) cls += ' today';
+                if (dateStr === selectedDate) cls += ' selected';
+                el.className = cls;
+                el.innerText = d;
+
+                // 일정 있는 날 점 표시
+                if (scheduledDates[dateStr]) {
+                    const dot = document.createElement('div');
+                    dot.className = 'cal-dot';
+                    el.appendChild(dot);
+                }
+
+                el.onclick = () => selectDate(dateStr);
+                grid.appendChild(el);
+            }
+
+            // 다음달 빈칸
+            const total = firstDay + lastDate;
+            const remain = total % 7 === 0 ? 0 : 7 - (total % 7);
+            for (let i = 1; i <= remain; i++) {
+                const el = document.createElement('div');
+                el.className = 'cal-day other-month';
+                el.innerText = i;
+                grid.appendChild(el);
+            }
+        }
+
+        function selectDate(dateStr) {
+            selectedDate = dateStr;
+            document.getElementById('selectedDateText').innerText = "선택된 날짜: " + dateStr;
+            document.getElementById('searchResult').innerHTML = '';
+            document.getElementById('searchInput').value = '';
+            renderCalendar(calYear, calMonth);
+            loadSongs(dateStr);
+        }
+
+        document.getElementById('prevMonth').onclick = () => {
+            calMonth--;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            loadScheduledDates(calYear, calMonth);
+        };
+        document.getElementById('nextMonth').onclick = () => {
+            calMonth++;
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            loadScheduledDates(calYear, calMonth);
+        };
+
+        loadScheduledDates(calYear, calMonth);
+        loadSongs(selectedDate);
+
+        // ── 곡 목록 로드 ──
         function loadSongs(date) {
-            database.ref('songs/' + date).on('value', (snapshot) => {
+            db.ref('songs/' + date).on('value', (snap) => {
                 const listDiv = document.getElementById('songList');
-                listDiv.innerHTML = "";
-                const data = snapshot.val();
+                listDiv.innerHTML = '';
+                const data = snap.val();
                 if (data) {
                     Object.keys(data).forEach(key => {
-                        const song = data[key];
-                        const div = document.createElement('div');
-                        div.className = 'song-item';
-
-                        const titleSpan = document.createElement('span');
-                        titleSpan.className = 'song-title';
-                        titleSpan.innerText = song.title;
-                        titleSpan.onclick = () => showDetail(song);
-                        div.appendChild(titleSpan);
-
-                        if (isAdmin) {
-                            // 수정 버튼
-                            const editBtn = document.createElement('button');
-                            editBtn.className = 'delete-btn';
-                            editBtn.style.background = '#ff9500';
-                            editBtn.innerText = '수정';
-                            editBtn.onclick = (e) => {
-                                e.stopPropagation();
-                                openEditModal(key, song);
-                            };
-                            div.appendChild(editBtn);
-
-                            // 삭제 버튼
-                            const delBtn = document.createElement('button');
-                            delBtn.className = 'delete-btn';
-                            delBtn.innerText = '삭제';
-                            delBtn.onclick = (e) => {
-                                e.stopPropagation();
-                                if (confirm('"' + song.title + '"을(를) 삭제하시겠습니까?')) {
-                                    database.ref('songs/' + date + '/' + key).remove()
-                                        .then(() => alert('삭제되었습니다.'))
-                                        .catch(() => alert('삭제 실패.'));
-                                }
-                            };
-                            div.appendChild(delBtn);
-                        }
-
-                        listDiv.appendChild(div);
+                        listDiv.appendChild(makeSongItem(key, data[key], date));
                     });
                 } else {
-                    listDiv.innerHTML = "<p style='text-align:center; color:#999;'>등록된 찬양이 없습니다.</p>";
+                    listDiv.innerHTML = "<p style='text-align:center; color:#999; padding:20px 0;'>등록된 찬양이 없습니다.</p>";
                 }
             });
         }
 
-        function showDetail(song) {
+        function makeSongItem(key, song, date) {
+            const div = document.createElement('div');
+            div.className = 'song-item';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'song-title';
+            titleSpan.innerText = song.title;
+            titleSpan.onclick = () => showDetail(song, date);
+            div.appendChild(titleSpan);
+
+            if (isAdmin) {
+                const editBtn = document.createElement('button');
+                editBtn.className = 'btn-edit';
+                editBtn.innerText = '수정';
+                editBtn.onclick = (e) => { e.stopPropagation(); openEditModal(key, song); };
+                div.appendChild(editBtn);
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'btn-del';
+                delBtn.innerText = '삭제';
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if (confirm('"' + song.title + '"을(를) 삭제하시겠습니까?')) {
+                        db.ref('songs/' + date + '/' + key).remove()
+                            .then(() => showToast('삭제되었습니다.'))
+                            .catch(() => showToast('삭제 실패.'));
+                    }
+                };
+                div.appendChild(delBtn);
+            }
+            return div;
+        }
+
+        // ── 상세 보기 ──
+        function showDetail(song, date) {
             document.getElementById('detailTitle').innerText = song.title;
+            document.getElementById('detailDate').innerText = date ? '📅 ' + date : '';
             const linksDiv = document.getElementById('detailLinks');
-            linksDiv.innerHTML = "";
+            linksDiv.innerHTML = '';
             const parts = [
-                { label: "전체 영상", url: song.fullLink },
-                { label: "소프라노 연습", url: song.sopranoLink },
-                { label: "알토 연습", url: song.altoLink },
-                { label: "테너 연습", url: song.tenorLink },
-                { label: "베이스 연습", url: song.bassLink }
+                { label: '🎵 전체(합창) 영상', url: song.fullLink },
+                { label: '🎤 소프라노 연습', url: song.sopranoLink },
+                { label: '🎤 알토 연습', url: song.altoLink },
+                { label: '🎤 테너 연습', url: song.tenorLink },
+                { label: '🎤 베이스 연습', url: song.bassLink }
             ];
+            let hasLink = false;
             parts.forEach(p => {
                 if (p.url) {
+                    hasLink = true;
                     const a = document.createElement('a');
                     a.href = p.url.startsWith('http') ? p.url : 'https://' + p.url;
-                    a.target = "_blank";
-                    a.className = "link-btn";
+                    a.target = '_blank';
+                    a.className = 'link-btn';
                     a.innerText = p.label;
                     linksDiv.appendChild(a);
                 }
             });
-            document.getElementById('detailModal').style.display = "flex";
+            if (!hasLink) linksDiv.innerHTML = "<p style='color:#999; text-align:center;'>등록된 링크가 없습니다.</p>";
+            document.getElementById('detailModal').style.display = 'flex';
         }
 
-        // 버튼 이벤트
         document.getElementById('closeDetailBtn').onclick = () => {
-            document.getElementById('detailModal').style.display = "none";
+            document.getElementById('detailModal').style.display = 'none';
         };
 
+        // ── 검색 ──
+        document.getElementById('searchBtn').onclick = doSearch;
+        document.getElementById('searchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') doSearch();
+        });
+
+        function doSearch() {
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            const resultDiv = document.getElementById('searchResult');
+            if (!keyword) { resultDiv.innerHTML = ''; return; }
+
+            db.ref('songs').once('value', (snap) => {
+                resultDiv.innerHTML = '';
+                const data = snap.val();
+                let found = false;
+                if (data) {
+                    Object.keys(data).forEach(date => {
+                        const songs = data[date];
+                        Object.keys(songs).forEach(key => {
+                            const song = songs[key];
+                            if (song.title && song.title.toLowerCase().includes(keyword)) {
+                                found = true;
+                                const div = document.createElement('div');
+                                div.className = 'song-item';
+                                div.style.borderLeftColor = '#5856d6';
+
+                                const info = document.createElement('div');
+                                info.style.flex = '1';
+                                info.style.cursor = 'pointer';
+                                info.innerHTML = '<div style="font-weight:bold;">' + song.title + '</div><div style="font-size:11px;color:#999;">📅 ' + date + '</div>';
+                                info.onclick = () => showDetail(song, date);
+                                div.appendChild(info);
+
+                                resultDiv.appendChild(div);
+                            }
+                        });
+                    });
+                }
+                if (!found) resultDiv.innerHTML = "<p style='text-align:center; color:#999;'>검색 결과가 없습니다.</p>";
+            });
+        }
+
+        // ── 전체 곡 목록 ──
+        document.getElementById('allSongsBtn').onclick = () => {
+            const listDiv = document.getElementById('allSongsList');
+            listDiv.innerHTML = '<p style="text-align:center; color:#999;">로딩 중...</p>';
+            document.getElementById('allSongsModal').style.display = 'flex';
+
+            db.ref('songs').once('value', (snap) => {
+                listDiv.innerHTML = '';
+                const data = snap.val();
+                if (data) {
+                    const dates = Object.keys(data).sort();
+                    dates.forEach(date => {
+                        const songs = data[date];
+                        const dateHeader = document.createElement('div');
+                        dateHeader.style.cssText = 'background:#f4f4f9; padding:6px 12px; font-size:12px; color:#666; font-weight:bold; border-radius:6px; margin-top:10px;';
+                        dateHeader.innerText = '📅 ' + date;
+                        listDiv.appendChild(dateHeader);
+
+                        Object.keys(songs).forEach(key => {
+                            const song = songs[key];
+                            const item = document.createElement('div');
+                            item.className = 'all-song-item';
+                            item.innerHTML = '<span>' + song.title + '</span>';
+                            item.onclick = () => {
+                                document.getElementById('allSongsModal').style.display = 'none';
+                                showDetail(song, date);
+                            };
+                            listDiv.appendChild(item);
+                        });
+                    });
+                } else {
+                    listDiv.innerHTML = '<p style="text-align:center; color:#999;">등록된 곡이 없습니다.</p>';
+                }
+            });
+        };
+        document.getElementById('closeAllBtn').onclick = () => {
+            document.getElementById('allSongsModal').style.display = 'none';
+        };
+
+        // ── 찬양 추가/수정 ──
         document.getElementById('addSongBtn').onclick = () => {
             editingKey = null;
             document.getElementById('modalTitle').innerText = '찬양 추가';
-            document.getElementById('inputTitle').value = '';
-            document.getElementById('inputFull').value = '';
-            document.getElementById('inputSoprano').value = '';
-            document.getElementById('inputAlto').value = '';
-            document.getElementById('inputTenor').value = '';
-            document.getElementById('inputBass').value = '';
+            ['inputTitle','inputFull','inputSoprano','inputAlto','inputTenor','inputBass'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
             document.getElementById('addModal').style.display = 'flex';
         };
 
@@ -224,54 +500,45 @@
 
         document.getElementById('saveSongBtn').onclick = () => {
             const title = document.getElementById('inputTitle').value.trim();
-            if (!title) { alert('곡 제목을 입력해주세요.'); return; }
+            if (!title) { showToast('곡 제목을 입력해주세요.'); return; }
             const song = {
-                title: title,
+                title,
                 fullLink: document.getElementById('inputFull').value.trim(),
                 sopranoLink: document.getElementById('inputSoprano').value.trim(),
                 altoLink: document.getElementById('inputAlto').value.trim(),
                 tenorLink: document.getElementById('inputTenor').value.trim(),
                 bassLink: document.getElementById('inputBass').value.trim()
             };
+            const ref = editingKey
+                ? db.ref('songs/' + selectedDate + '/' + editingKey).update(song)
+                : db.ref('songs/' + selectedDate).push(song);
 
-            if (editingKey) {
-                // 수정 모드
-                database.ref('songs/' + selectedDate + '/' + editingKey).update(song)
-                    .then(() => {
-                        alert('수정되었습니다!');
-                        document.getElementById('addModal').style.display = 'none';
-                    })
-                    .catch(() => alert('수정 실패. 다시 시도해주세요.'));
-            } else {
-                // 추가 모드
-                database.ref('songs/' + selectedDate).push(song)
-                    .then(() => {
-                        alert('저장되었습니다!');
-                        document.getElementById('addModal').style.display = 'none';
-                    })
-                    .catch(() => alert('저장 실패. 다시 시도해주세요.'));
-            }
+            ref.then(() => {
+                showToast(editingKey ? '수정되었습니다!' : '저장되었습니다!');
+                document.getElementById('addModal').style.display = 'none';
+                loadScheduledDates(calYear, calMonth); // 달력 점 업데이트
+            }).catch(() => showToast('저장 실패. 다시 시도해주세요.'));
         };
 
-        // 관리자 로그인/로그아웃
+        // ── 관리자 로그인/로그아웃 ──
         document.getElementById('loginBtn').onclick = () => {
             if (isAdmin) {
                 isAdmin = false;
-                document.getElementById('loginBtn').innerText = "관리자 로그인";
-                document.getElementById('adminStatus').innerText = "일반 사용자 모드";
+                document.getElementById('loginBtn').innerText = '관리자 로그인';
+                document.getElementById('adminStatus').innerText = '일반 사용자 모드';
                 document.getElementById('addSongSection').style.display = 'none';
                 loadSongs(selectedDate);
             } else {
-                const pw = prompt("관리자 비밀번호를 입력하세요");
+                const pw = prompt('관리자 비밀번호를 입력하세요');
                 if (pw === adminPassword) {
                     isAdmin = true;
-                    document.getElementById('loginBtn').innerText = "로그아웃";
-                    document.getElementById('adminStatus').innerText = "관리자 모드";
+                    document.getElementById('loginBtn').innerText = '로그아웃';
+                    document.getElementById('adminStatus').innerText = '관리자 모드';
                     document.getElementById('addSongSection').style.display = 'block';
                     loadSongs(selectedDate);
-                    alert("로그인 되었습니다.");
-                } else {
-                    alert("비밀번호가 틀렸습니다.");
+                    showToast('관리자로 로그인되었습니다.');
+                } else if (pw !== null) {
+                    showToast('비밀번호가 틀렸습니다.');
                 }
             }
         };
