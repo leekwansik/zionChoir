@@ -4,49 +4,79 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>찬양 연습 도우미</title>
-    <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
     <style>
         body { font-family: -apple-system, sans-serif; margin: 0; padding: 20px; background: #f4f4f9; }
         .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; text-align: center; }
-        h1 { color: #333; margin: 0; font-size: 24px; cursor: pointer; }
-        .date-picker { width: 100%; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #ddd; margin: 15px 0; }
-        .song-item { background: #fff; padding: 15px; margin: 10px 0; border-radius: 10px; border-left: 5px solid #007aff; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .link-btn { display: block; padding: 12px; margin: 8px 0; background: #007aff; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
-        .admin-section { margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px; }
+        h1 { color: #333; margin: 0; font-size: 24px; }
+        .date-picker { width: 100%; padding: 10px; font-size: 18px; border-radius: 10px; border: 1px solid #ddd; margin: 15px 0; box-sizing: border-box; }
+        .song-item { background: #fff; padding: 15px; margin: 10px 0; border-radius: 10px; border-left: 5px solid #007aff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .song-title { flex: 1; cursor: pointer; }
+        .delete-btn { background: #ff3b30; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-left: 10px; }
+        .link-btn { display: block; padding: 12px; margin: 8px 0; background: #007aff; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; text-align: center; }
+        .admin-section { margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px; text-align: center; }
         .btn-secondary { background: #666; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; }
-        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; }
-        .modal-content { background:white; padding:20px; border-radius:15px; width:90%; max-width:400px; max-height: 80vh; overflow-y: auto; }
-        input { width: 100%; padding: 10px; margin: 5px 0; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; }
+        .btn-add { background: #34c759; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; z-index:1000; }
+        .modal-content { background:white; padding:20px; border-radius:15px; width:90%; max-width:400px; max-height:80vh; overflow-y:auto; }
+        input[type=text] { width:100%; padding:10px; margin:5px 0; box-sizing:border-box; border-radius:5px; border:1px solid #ccc; }
+        label { font-size:13px; color:#555; margin-top:8px; display:block; }
+        .btn-save { background:#007aff; color:white; border:none; padding:12px; width:100%; border-radius:8px; font-size:16px; cursor:pointer; margin-top:10px; }
+        .btn-cancel { background:#ccc; color:#333; border:none; padding:12px; width:100%; border-radius:8px; font-size:16px; cursor:pointer; margin-top:5px; }
     </style>
 </head>
 <body>
 
     <div class="card">
         <h1 id="churchName">교회 이름 로딩 중...</h1>
-        <p id="adminStatus" style="color: #666; font-size: 12px;">일반 사용자 모드</p>
+        <p id="adminStatus" style="color:#666; font-size:12px;">일반 사용자 모드</p>
         <input type="date" id="dateInput" class="date-picker">
         <h3 id="selectedDateText">날짜를 선택하세요</h3>
     </div>
 
     <div id="songList"></div>
 
-    <div class="admin-section" style="text-align: center;">
+    <div id="addSongSection" style="display:none; text-align:center; margin:10px 0;">
+        <button class="btn-add" id="addSongBtn">+ 찬양 추가</button>
+    </div>
+
+    <div class="admin-section">
         <button id="loginBtn" class="btn-secondary">관리자 로그인</button>
     </div>
 
     <!-- 상세 보기 모달 -->
     <div id="detailModal" class="modal">
         <div class="modal-content">
-            <h2 id="detailTitle">곡 제목</h2>
+            <h2 id="detailTitle"></h2>
             <div id="detailLinks"></div>
-            <button onclick="closeModal('detailModal')" style="width:100%; padding:10px; margin-top:10px;">닫기</button>
+            <button class="btn-cancel" id="closeDetailBtn">닫기</button>
         </div>
     </div>
 
+    <!-- 찬양 추가 모달 -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h2 style="margin-top:0;">찬양 추가</h2>
+            <label>곡 제목 *</label>
+            <input type="text" id="inputTitle" placeholder="예: 주님의 사랑">
+            <label>전체(합창) 영상 링크</label>
+            <input type="text" id="inputFull" placeholder="유튜브 URL">
+            <label>소프라노 연습 링크</label>
+            <input type="text" id="inputSoprano" placeholder="유튜브 URL">
+            <label>알토 연습 링크</label>
+            <input type="text" id="inputAlto" placeholder="유튜브 URL">
+            <label>테너 연습 링크</label>
+            <input type="text" id="inputTenor" placeholder="유튜브 URL">
+            <label>베이스 연습 링크</label>
+            <input type="text" id="inputBass" placeholder="유튜브 URL">
+            <button class="btn-save" id="saveSongBtn">저장</button>
+            <button class="btn-cancel" id="cancelAddBtn">취소</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK는 body 맨 끝에 -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
     <script>
-        // 1. Firebase 설정 (안드로이드와 동일한 DB)
         const firebaseConfig = {
             databaseURL: "https://gen-lang-client-0128521232-default-rtdb.asia-southeast1.firebasedatabase.app"
         };
@@ -71,7 +101,7 @@
             }
         });
 
-        // 날짜 변경 이벤트
+        // 날짜 변경
         document.getElementById('dateInput').addEventListener('change', (e) => {
             updateDate(e.target.value);
         });
@@ -92,8 +122,28 @@
                         const song = data[key];
                         const div = document.createElement('div');
                         div.className = 'song-item';
-                        div.innerText = song.title;
-                        div.onclick = () => showDetail(song);
+
+                        const titleSpan = document.createElement('span');
+                        titleSpan.className = 'song-title';
+                        titleSpan.innerText = song.title;
+                        titleSpan.onclick = () => showDetail(song);
+                        div.appendChild(titleSpan);
+
+                        if (isAdmin) {
+                            const delBtn = document.createElement('button');
+                            delBtn.className = 'delete-btn';
+                            delBtn.innerText = '삭제';
+                            delBtn.onclick = (e) => {
+                                e.stopPropagation();
+                                if (confirm('"' + song.title + '"을(를) 삭제하시겠습니까?')) {
+                                    database.ref('songs/' + date + '/' + key).remove()
+                                        .then(() => alert('삭제되었습니다.'))
+                                        .catch(() => alert('삭제 실패.'));
+                                }
+                            };
+                            div.appendChild(delBtn);
+                        }
+
                         listDiv.appendChild(div);
                     });
                 } else {
@@ -106,41 +156,80 @@
             document.getElementById('detailTitle').innerText = song.title;
             const linksDiv = document.getElementById('detailLinks');
             linksDiv.innerHTML = "";
-            
-            const addLink = (label, url) => {
-                if (url) {
+            const parts = [
+                { label: "전체 영상", url: song.fullLink },
+                { label: "소프라노 연습", url: song.sopranoLink },
+                { label: "알토 연습", url: song.altoLink },
+                { label: "테너 연습", url: song.tenorLink },
+                { label: "베이스 연습", url: song.bassLink }
+            ];
+            parts.forEach(p => {
+                if (p.url) {
                     const a = document.createElement('a');
-                    a.href = url.startsWith('http') ? url : 'https://' + url;
+                    a.href = p.url.startsWith('http') ? p.url : 'https://' + p.url;
                     a.target = "_blank";
                     a.className = "link-btn";
-                    a.innerText = label;
+                    a.innerText = p.label;
                     linksDiv.appendChild(a);
                 }
-            };
-
-            addLink("전체 영상", song.fullLink);
-            addLink("소프라노 연습", song.sopranoLink);
-            addLink("알토 연습", song.altoLink);
-            addLink("테너 연습", song.tenorLink);
-            addLink("베이스 연습", song.bassLink);
-
+            });
             document.getElementById('detailModal').style.display = "flex";
         }
 
-        function closeModal(id) { document.getElementById(id).style.display = "none"; }
+        // 버튼 이벤트
+        document.getElementById('closeDetailBtn').onclick = () => {
+            document.getElementById('detailModal').style.display = "none";
+        };
 
-        // 관리자 로그인
+        document.getElementById('addSongBtn').onclick = () => {
+            document.getElementById('inputTitle').value = '';
+            document.getElementById('inputFull').value = '';
+            document.getElementById('inputSoprano').value = '';
+            document.getElementById('inputAlto').value = '';
+            document.getElementById('inputTenor').value = '';
+            document.getElementById('inputBass').value = '';
+            document.getElementById('addModal').style.display = 'flex';
+        };
+
+        document.getElementById('cancelAddBtn').onclick = () => {
+            document.getElementById('addModal').style.display = 'none';
+        };
+
+        document.getElementById('saveSongBtn').onclick = () => {
+            const title = document.getElementById('inputTitle').value.trim();
+            if (!title) { alert('곡 제목을 입력해주세요.'); return; }
+            const song = {
+                title: title,
+                fullLink: document.getElementById('inputFull').value.trim(),
+                sopranoLink: document.getElementById('inputSoprano').value.trim(),
+                altoLink: document.getElementById('inputAlto').value.trim(),
+                tenorLink: document.getElementById('inputTenor').value.trim(),
+                bassLink: document.getElementById('inputBass').value.trim()
+            };
+            database.ref('songs/' + selectedDate).push(song)
+                .then(() => {
+                    alert('저장되었습니다!');
+                    document.getElementById('addModal').style.display = 'none';
+                })
+                .catch(() => alert('저장 실패. 다시 시도해주세요.'));
+        };
+
+        // 관리자 로그인/로그아웃
         document.getElementById('loginBtn').onclick = () => {
             if (isAdmin) {
                 isAdmin = false;
                 document.getElementById('loginBtn').innerText = "관리자 로그인";
                 document.getElementById('adminStatus').innerText = "일반 사용자 모드";
+                document.getElementById('addSongSection').style.display = 'none';
+                loadSongs(selectedDate);
             } else {
                 const pw = prompt("관리자 비밀번호를 입력하세요");
                 if (pw === adminPassword) {
                     isAdmin = true;
                     document.getElementById('loginBtn').innerText = "로그아웃";
-                    document.getElementById('adminStatus').innerText = "관리자 모드 (등록/삭제는 안드로이드 앱 권장)";
+                    document.getElementById('adminStatus').innerText = "관리자 모드";
+                    document.getElementById('addSongSection').style.display = 'block';
+                    loadSongs(selectedDate);
                     alert("로그인 되었습니다.");
                 } else {
                     alert("비밀번호가 틀렸습니다.");
