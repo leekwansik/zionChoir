@@ -52,10 +52,10 @@
         </div>
     </div>
 
-    <!-- 찬양 추가 모달 -->
+    <!-- 찬양 추가/수정 모달 -->
     <div id="addModal" class="modal">
         <div class="modal-content">
-            <h2 style="margin-top:0;">찬양 추가</h2>
+            <h2 style="margin-top:0;" id="modalTitle">찬양 추가</h2>
             <label>곡 제목 *</label>
             <input type="text" id="inputTitle" placeholder="예: 주님의 사랑">
             <label>전체(합창) 영상 링크</label>
@@ -86,6 +86,7 @@
         let isAdmin = false;
         let adminPassword = "1234";
         let selectedDate = "";
+        let editingKey = null; // 수정 중인 곡의 key
 
         // 오늘 날짜 기본 설정
         const today = new Date().toISOString().split('T')[0];
@@ -130,6 +131,18 @@
                         div.appendChild(titleSpan);
 
                         if (isAdmin) {
+                            // 수정 버튼
+                            const editBtn = document.createElement('button');
+                            editBtn.className = 'delete-btn';
+                            editBtn.style.background = '#ff9500';
+                            editBtn.innerText = '수정';
+                            editBtn.onclick = (e) => {
+                                e.stopPropagation();
+                                openEditModal(key, song);
+                            };
+                            div.appendChild(editBtn);
+
+                            // 삭제 버튼
                             const delBtn = document.createElement('button');
                             delBtn.className = 'delete-btn';
                             delBtn.innerText = '삭제';
@@ -182,6 +195,8 @@
         };
 
         document.getElementById('addSongBtn').onclick = () => {
+            editingKey = null;
+            document.getElementById('modalTitle').innerText = '찬양 추가';
             document.getElementById('inputTitle').value = '';
             document.getElementById('inputFull').value = '';
             document.getElementById('inputSoprano').value = '';
@@ -190,6 +205,18 @@
             document.getElementById('inputBass').value = '';
             document.getElementById('addModal').style.display = 'flex';
         };
+
+        function openEditModal(key, song) {
+            editingKey = key;
+            document.getElementById('modalTitle').innerText = '찬양 수정';
+            document.getElementById('inputTitle').value = song.title || '';
+            document.getElementById('inputFull').value = song.fullLink || '';
+            document.getElementById('inputSoprano').value = song.sopranoLink || '';
+            document.getElementById('inputAlto').value = song.altoLink || '';
+            document.getElementById('inputTenor').value = song.tenorLink || '';
+            document.getElementById('inputBass').value = song.bassLink || '';
+            document.getElementById('addModal').style.display = 'flex';
+        }
 
         document.getElementById('cancelAddBtn').onclick = () => {
             document.getElementById('addModal').style.display = 'none';
@@ -206,12 +233,24 @@
                 tenorLink: document.getElementById('inputTenor').value.trim(),
                 bassLink: document.getElementById('inputBass').value.trim()
             };
-            database.ref('songs/' + selectedDate).push(song)
-                .then(() => {
-                    alert('저장되었습니다!');
-                    document.getElementById('addModal').style.display = 'none';
-                })
-                .catch(() => alert('저장 실패. 다시 시도해주세요.'));
+
+            if (editingKey) {
+                // 수정 모드
+                database.ref('songs/' + selectedDate + '/' + editingKey).update(song)
+                    .then(() => {
+                        alert('수정되었습니다!');
+                        document.getElementById('addModal').style.display = 'none';
+                    })
+                    .catch(() => alert('수정 실패. 다시 시도해주세요.'));
+            } else {
+                // 추가 모드
+                database.ref('songs/' + selectedDate).push(song)
+                    .then(() => {
+                        alert('저장되었습니다!');
+                        document.getElementById('addModal').style.display = 'none';
+                    })
+                    .catch(() => alert('저장 실패. 다시 시도해주세요.'));
+            }
         };
 
         // 관리자 로그인/로그아웃
