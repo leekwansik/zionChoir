@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아버지여, 들으소서 연습</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE: 조용하고 단정한 성가대 연습실
+   IDEA: 보면대 위에 펼친 성가집 — 지금 부르는 줄에 연필 밑줄이 따라간다
+   PICTURE: 악보 페이지 자체, 현재 줄을 은은한 금색 띠로 표시
+   COLOUR/TYPE: 종이 흰색 + 짙은 자주(성가복) + 금색 강조 / Gowun Batang 제목, Noto Sans KR 본문
+   LAYOUT: 위에 제목·현재 위치, 가운데 악보, 아래 고정 재생 막대 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#17141a);--paper:#fff;--ink:light-dark(#221d26,#ece6f0);--sub:light-dark(#6b6270,#a99fb0);--plum:light-dark(#5b2a52,#c98bbd);--gold:#e6b422;--bar:light-dark(#fffdf8,#221e26);--line:light-dark(#e2dccf,#2f2a35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:190px}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,14px) 10px;max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+h1{font:700 clamp(26px,5vw,38px)/1.1 "Gowun Batang",serif;margin:0;color:var(--plum);text-wrap:balance}
+.meta{color:var(--sub);font-size:14px;margin-top:4px}
+.where{font-size:15px;color:var(--sub);white-space:nowrap}
+.where b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+</style>
+<header>
+  <div>
+    <h1>아버지여, 들으소서</h1>
+    <div class="meta">Father, O Hear Us · H. R. Palmer · 성가집 294–303쪽</div>
+  </div>
+  <div class="where" aria-live="polite"><b id="pg">294</b>쪽 · <b id="ms">1</b>마디</div>
+</header>
+
+<style>
+.score{max-width:900px;margin:0 auto;padding:0 max(2vw,8px);display:grid;gap:14px}
+.page{position:relative;background:var(--paper);border-radius:6px;box-shadow:0 1px 0 var(--line),0 6px 22px rgba(40,20,40,.12);overflow:hidden}
+.page img{display:block;width:100%;height:auto}
+.sys{position:absolute;left:0;right:0;cursor:pointer;border-radius:4px;transition:background .25s}
+.sys:hover{background:rgba(91,42,82,.06)}
+.sys.on{background:rgba(230,180,34,.20);box-shadow:inset 4px 0 0 var(--gold)}
+.sys .pr{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:0}
+.sys.loop{box-shadow:inset 4px 0 0 var(--plum),inset -4px 0 0 var(--plum)}
+.pno{position:absolute;right:10px;top:8px;font-size:12px;color:#8a8090}
+</style>
+<main class="score" id="score"></main>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:10px max(3vw,10px) calc(10px + env(safe-area-inset-bottom));z-index:5}
+.in{max-width:900px;margin:0 auto;display:grid;gap:8px}
+.parts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.parts button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;font-size:15px;cursor:pointer}
+.parts button[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff;font-weight:600}
+.row{display:flex;align-items:center;gap:8px}
+.ctl{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;flex:none;font-size:14px}
+.play{width:52px;height:52px;background:var(--plum);border:0;color:#fff}
+.play svg{width:22px;height:22px;fill:#fff}
+input[type=range]{flex:1;accent-color:var(--plum);height:44px}
+.time{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;color:var(--sub)}
+.opts select{font:inherit;font-size:16px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bar);color:var(--ink)}
+.opts label{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--plum)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{font-size:12px;color:var(--sub)}
+@media(max-width:600px){.time{display:none}}
+</style>
+<div class="dock">
+  <div class="in">
+    <div class="parts" role="group" aria-label="파트 선택" id="parts"></div>
+    <div class="row">
+      <button class="ctl" id="back" aria-label="이전 줄">⏮</button>
+      <button class="ctl play" id="play" aria-label="재생"><svg viewBox="0 0 24 24" id="ico"><path d="M7 4l13 8-13 8z"/></svg></button>
+      <button class="ctl" id="fwd" aria-label="다음 줄">⏭</button>
+      <input type="range" id="seek" min="0" max="390" step="0.1" value="0" aria-label="재생 위치">
+      <span class="time" id="tm">0:00 / 6:30</span>
+    </div>
+    <div class="opts">
+      <label>속도 <select id="rate"><option value="0.75">0.75배</option><option value="0.9">0.9배</option><option value="1" selected>1배</option></select></label>
+      <label><input type="checkbox" id="follow" checked> 악보 따라가기</label>
+      <label><input type="checkbox" id="loop"> 지금 줄 반복</label>
+      <span class="note">줄을 누르면 거기서부터 재생</span>
+    </div>
+  </div>
+</div>
+<audio id="au" preload="metadata"></audio>
+
+<script>
+{
+const T=[0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,74,78,82,86,90,94,98,102,106,110,114,118,124,128,132,136,140,144,148,152,157,161,165,169,173,177,181,185,191,195,199,203,207,211,215,219,223,227,231,235,239,243,247,251,255,257.143,259.286,261.429,263.571,265.714,267.857,270,272.143,274.286,276.429,278.571,280.714,282.857,285,287.143,289.286,291.429,293.571,295.714,297.857,300,302.143,304.286,306.429,308.571,310.714,312.857,315,317.143,319.286,321.429,323.571,325.714,327.857,330,332.143,334.286,336.429,338.571,340.714,342.857,345,347.143,349.286,351.429,353.571,355.714,358.661,361.339,363.482,365.625,367.768,369.911,372.054,374.196,379.446,382.446,385.446,389.946];
+// [페이지, 시작마디, 끝마디, 위y, 아래y]
+const SYS=[
+[1,1,6,.07,.235],[1,7,12,.235,.40],[1,13,18,.40,.52],[1,19,23,.52,.92],
+[2,24,30,.03,.39],[2,31,34,.39,.56],[2,35,38,.56,.755],[2,39,42,.755,.93],
+[3,43,46,.03,.195],[3,47,50,.195,.56],[3,51,54,.56,.94],
+[4,55,57,.03,.325],[4,58,60,.325,.615],[4,61,62,.615,.93],
+[5,63,64,.03,.32],[5,65,67,.32,.61],[5,68,70,.61,.92],
+[6,71,74,.03,.32],[6,75,78,.32,.60],[6,79,82,.60,.93],
+[7,83,84,.03,.33],[7,85,86,.33,.59],[7,87,89,.59,.93],
+[8,90,92,.03,.32],[8,93,95,.32,.61],[8,96,98,.61,.93],
+[9,99,101,.03,.32],[9,102,104,.32,.56],[9,105,107,.56,.93],
+[10,108,110,.03,.38],[10,111,114,.38,.69],[10,115,121,.69,.97]];
+const PARTS=[["full","전체"],["s","소프라노"],["a","알토"],["t","테너"],["b","베이스"],["solo","솔로"],["mr","반주만"]];
+const $=id=>document.getElementById(id);
+const au=$('au'),score=$('score');
+let cur=-1,part='full';
+try{part=localStorage.getItem('fohu-part')||'full'}catch(e){}
+const hp=location.hash.slice(1);if(PARTS.some(p=>p[0]===hp))part=hp;
+if(!PARTS.some(p=>p[0]===part))part='full';
+
+score.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(p=>`<div class="page" id="pg${p}"><img src="p${String(p).padStart(2,'0')}.jpg" alt="${293+p}쪽 악보" loading="${p<3?'eager':'lazy'}" width="1100" height="1555">${SYS.map((s,i)=>s[0]===p?`<div class="sys" data-i="${i}" style="top:${s[3]*100}%;height:${(s[4]-s[3])*100}%"><div class="pr"></div></div>`:'').join('')}<span class="pno">${293+p}</span></div>`).join('');
+const sysEls=[...score.querySelectorAll('.sys')];
+
+$('parts').innerHTML=PARTS.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===part}">${n}</button>`).join('');
+const setSrc=(k,keep)=>{const t=au.currentTime||0,pl=!au.paused;part=k;au.src=k+'.mp3';au.playbackRate=+$('rate').value;
+  if(keep){au.addEventListener('loadedmetadata',()=>{au.currentTime=t;if(pl)au.play().catch(()=>{})},{once:true})}
+  for(const b of $('parts').children)b.setAttribute('aria-pressed',b.dataset.k===k);
+  try{localStorage.setItem('fohu-part',k);history.replaceState(null,'','#'+k)}catch(e){}};
+setSrc(part,false);
+$('parts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.k!==part)setSrc(b.dataset.k,true)});
+
+const measAt=t=>{let lo=0,hi=120;while(lo<hi){const m=(lo+hi+1)>>1;if(T[m]<=t)lo=m;else hi=m-1}return lo+1};
+const sysOf=m=>SYS.findIndex(s=>m>=s[1]&&m<=s[2]);
+const fmt=s=>{s=Math.max(0,s|0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const go=i=>{i=Math.max(0,Math.min(SYS.length-1,i));au.currentTime=T[SYS[i][1]-1]+0.01;update(true);if(au.paused)au.play().catch(()=>{})};
+
+function update(force){
+  const t=au.currentTime,m=measAt(t),i=sysOf(m);
+  if($('loop').checked&&cur>=0&&!force){const s=SYS[cur];if(t>=T[s[2]]-0.02){au.currentTime=T[s[1]-1];return}}
+  $('ms').textContent=m;$('pg').textContent=293+SYS[i][0];
+  if(i!==cur){
+    if(cur>=0)sysEls[cur].classList.remove('on','loop');
+    cur=i;const el=sysEls[i];el.classList.add('on');if($('loop').checked)el.classList.add('loop');
+    if($('follow').checked){const r=el.getBoundingClientRect(),vh=innerHeight-190;
+      if(r.top<70||r.bottom>vh)scrollBy({top:r.top-80,behavior:'smooth'})}
+  }
+  const s=SYS[i],a=T[s[1]-1],b=T[s[2]];
+  sysEls[i].firstChild.style.width=Math.min(100,(t-a)/(b-a)*100)+'%';
+  if(!seeking)$('seek').value=t;
+  $('tm').textContent=fmt(t)+' / '+fmt(au.duration||T[121]);
+}
+let seeking=false;
+au.addEventListener('timeupdate',()=>update());
+au.addEventListener('play',()=>{$('ico').innerHTML='<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';$('play').setAttribute('aria-label','일시정지')});
+au.addEventListener('pause',()=>{$('ico').innerHTML='<path d="M7 4l13 8-13 8z"/>';$('play').setAttribute('aria-label','재생')});
+au.addEventListener('loadedmetadata',()=>{$('seek').max=au.duration});
+$('play').addEventListener('click',()=>{au.paused?au.play().catch(()=>{}):au.pause()});
+$('back').addEventListener('click',()=>{const t=au.currentTime;const st=T[SYS[cur<0?0:cur][1]-1];go(t-st>2?cur:cur-1)});
+$('fwd').addEventListener('click',()=>go(cur+1));
+$('seek').addEventListener('input',e=>{seeking=true;au.currentTime=+e.target.value;update(true)});
+$('seek').addEventListener('change',()=>{seeking=false});
+$('rate').addEventListener('change',e=>{au.playbackRate=+e.target.value});
+$('loop').addEventListener('change',e=>{if(cur>=0)sysEls[cur].classList.toggle('loop',e.target.checked)});
+score.addEventListener('click',e=>{const s=e.target.closest('.sys');if(s)go(+s.dataset.i)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.code==='Space'){e.preventDefault();$('play').click()}
+  if(e.key==='ArrowLeft')$('back').click();if(e.key==='ArrowRight')$('fwd').click()});
+update(true);
+}
+</script>
+</body>
+</html>
