@@ -42,6 +42,7 @@
   <button id="btn">🔗 연결</button>
   <div id="st">[연결]을 누르고 목록에서 BlackIce를 선택하세요</div>
   <div id="warn"></div>
+  <div id="wl" style="font-size:14px;opacity:.6;margin:8px"></div>
 
 <script>
 // ESP32 코드의 UUID와 같아야 합니다
@@ -52,7 +53,7 @@ const COLORS = ['#2e7d32', '#b08f00', '#e65100', '#c62828'];
 const NAMES  = ['안전', '주의', '경고', '위험'];
 const $ = id => document.getElementById(id);
 
-let dev = null, lastRisk = 0, lastRx = 0, ac = null, wakeLock = null, wantConnected = false;
+let dev = null, lastRisk = 0, lastRx = 0, ac = null, wakeLock = null, wantConnected = false, reconnecting = false;
 
 if (!navigator.bluetooth) {
   $('warn').textContent = '이 브라우저는 블루투스 연결을 지원하지 않습니다. 안드로이드 크롬에서 여세요.';
@@ -75,10 +76,19 @@ function beep(n) {
   }
 }
 async function keepAwake() {
-  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  if (!('wakeLock' in navigator)) { $('wl').textContent = '화면 켜짐 유지: 이 브라우저는 지원 안 함'; return; }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    $('wl').textContent = '☀ 화면 켜짐 유지: 켜짐';
+    wakeLock.addEventListener('release', () => { $('wl').textContent = '화면 켜짐 유지: 꺼짐'; });
+  } catch (e) { $('wl').textContent = '화면 켜짐 유지 실패: ' + e.message; }
 }
+// 화면이 다시 켜지면 즉시 화면 유지·경고음·블루투스 재연결
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && wantConnected) { keepAwake(); initSound(); }
+  if (document.visibilityState === 'visible' && wantConnected) {
+    keepAwake(); initSound();
+    if (dev && !dev.gatt.connected) reconnect();
+  }
 });
 
 // ----- 데이터 표시 -----
@@ -135,12 +145,15 @@ async function attach() {
 }
 
 async function reconnect() {
+  if (reconnecting) return;
+  reconnecting = true;
   while (wantConnected && dev && !dev.gatt.connected) {
     $('st').textContent = '연결 끊김 - 다시 연결하는 중...';
     $('box').style.background = '#444';
     $('risk').textContent = '재연결 중';
-    try { await attach(); return; } catch (e) { await new Promise(r => setTimeout(r, 3000)); }
+    try { await attach(); break; } catch (e) { await new Promise(r => setTimeout(r, 3000)); }
   }
+  reconnecting = false;
 }
 
 $('btn').addEventListener('click', async () => {
