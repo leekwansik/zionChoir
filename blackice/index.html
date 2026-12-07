@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>블랙아이스 감지기</title>
+<style>
+  :root { --bg:#111; --fg:#fff; --dim:rgba(255,255,255,.65); }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;
+         background:var(--bg); color:var(--fg); text-align:center; -webkit-user-select:none; user-select:none; }
+  #box { margin:12px; border-radius:20px; padding:20px 10px 26px; background:#444; transition:background .3s; }
+  #risk { font-size:68px; font-weight:800; line-height:1.1; }
+  #drop { font-size:22px; min-height:30px; margin-top:6px; font-weight:700; }
+  .lbl { font-size:18px; color:var(--dim); }
+  #road { font-size:80px; font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; }
+  table { margin:6px auto 0; font-size:24px; border-spacing:20px 6px; font-variant-numeric:tabular-nums; }
+  td:first-child { text-align:right; }
+  td:last-child { text-align:left; font-weight:700; }
+  #btn { font-size:24px; font-weight:700; padding:16px 34px; border-radius:14px; border:0;
+         background:#1e88e5; color:#fff; margin:14px; }
+  #btn:active { transform:scale(.97); }
+  #st { font-size:15px; color:var(--dim); margin:4px 12px 20px; }
+  #warn { font-size:15px; color:#ffb74d; margin:0 16px; }
+</style>
+</head>
+<body>
+  <div id="box">
+    <div id="risk">연결 안 됨</div>
+    <div id="drop"></div>
+    <div class="lbl">노면 온도</div>
+    <div id="road">-</div>
+  </div>
+
+  <table>
+    <tr><td class="lbl">기온</td><td id="air">-</td></tr>
+    <tr><td class="lbl">습도</td><td id="rh">-</td></tr>
+    <tr><td class="lbl">이슬점</td><td id="dew">-</td></tr>
+  </table>
+
+  <button id="btn">🔗 연결</button>
+  <div id="st">[연결]을 누르고 목록에서 BlackIce를 선택하세요</div>
+  <div id="warn"></div>
+
+<script>
+// ESP32 코드의 UUID와 같아야 합니다
+const SVC = 'b1ac0001-1ce0-4b1a-9c3e-a1b2c3d4e5f6';
+const CHR = 'b1ac0002-1ce0-4b1a-9c3e-a1b2c3d4e5f6';
+
+const COLORS = ['#2e7d32', '#b08f00', '#e65100', '#c62828'];
+const NAMES  = ['안전', '주의', '경고', '위험'];
+const $ = id => document.getElementById(id);
+
+let dev = null, lastRisk = 0, lastRx = 0, ac = null, wakeLock = null, wantConnected = false;
+
+if (!navigator.bluetooth) {
+  $('warn').textContent = '이 브라우저는 블루투스 연결을 지원하지 않습니다. 안드로이드 크롬에서 여세요.';
+  $('btn').disabled = true;
+}
+
+// ----- 경고음 / 진동 / 화면 켜짐 유지 -----
+function initSound() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+}
+function beep(n) {
+  if (!ac) return;
+  for (let i = 0; i < n; i++) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 1000; o.connect(g); g.connect(ac.destination);
+    const t = ac.currentTime + i * 0.35;
+    g.gain.setValueAtTime(0.6, t); g.gain.setValueAtTime(0, t + 0.25);
+    o.start(t); o.stop(t + 0.3);
+  }
+}
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wantConnected) { keepAwake(); initSound(); }
+});
+
+// ----- 데이터 표시 -----
+function fmt(v, unit) { return v === null ? '-' : v.toFixed(1) + unit; }
+
+function show(dv) {
+  const i16 = o => { const v = dv.getInt16(o, true); return v === -32768 ? null : v / 10; };
+  const road = i16(0), air = i16(2), dew = i16(4);
+  const rh = dv.getUint8(6) === 255 ? null : dv.getUint8(6);
+  const risk = Math.min(dv.getUint8(7), 3);
+  const flags = dv.getUint8(8);
+  lastRx = Date.now();
+
+  $('box').style.background = COLORS[risk];
+  $('risk').textContent = NAMES[risk];
+  $('drop').textContent = (flags & 1) ? '⚠ 노면 온도 급강하' : '';
+  $('road').textContent = fmt(road, '°C');
+  $('air').textContent = fmt(air, '°C');
+  $('rh').textContent = rh === null ? '-' : rh + '%';
+  $('dew').textContent = fmt(dew, '°C');
+
+  const bad = [];
+  if (!(flags & 2)) bad.push('노면 센서');
+  if (!(flags & 4)) bad.push('온습도 센서');
+  $('warn').textContent = bad.length ? '⚠ ' + bad.join(', ') + ' 응답 없음' : '';
+
+  if (risk > lastRisk && risk >= 2) {
+    beep(risk === 3 ? 3 : 2);
+    if (navigator.vibrate) navigator.vibrate(risk === 3 ? [400, 150, 400, 150, 400] : [300, 150, 300]);
+  }
+  lastRisk = risk;
+  $('st').textContent = '수신 ' + new Date().toLocaleTimeString('ko-KR');
+}
+
+// 5초 이상 데이터가 없으면 회색으로
+setInterval(() => {
+  if (wantConnected && lastRx && Date.now() - lastRx > 5000) {
+    $('box').style.background = '#444';
+    $('risk').textContent = '수신 없음';
+    lastRisk = 0;
+  }
+}, 1000);
+
+// ----- 블루투스 연결 -----
+async function attach() {
+  $('st').textContent = '연결 중...';
+  const server = await dev.gatt.connect();
+  const svc = await server.getPrimaryService(SVC);
+  const ch = await svc.getCharacteristic(CHR);
+  ch.addEventListener('characteristicvaluechanged', e => show(e.target.value));
+  await ch.startNotifications();
+  try { show(await ch.readValue()); } catch (e) {}
+  $('btn').textContent = '✅ 연결됨';
+}
+
+async function reconnect() {
+  while (wantConnected && dev && !dev.gatt.connected) {
+    $('st').textContent = '연결 끊김 - 다시 연결하는 중...';
+    $('box').style.background = '#444';
+    $('risk').textContent = '재연결 중';
+    try { await attach(); return; } catch (e) { await new Promise(r => setTimeout(r, 3000)); }
+  }
+}
+
+$('btn').addEventListener('click', async () => {
+  initSound();
+  keepAwake();
+  if (dev && dev.gatt.connected) return;
+  try {
+    if (!dev) {
+      dev = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SVC] }, { name: 'BlackIce' }],
+        optionalServices: [SVC]
+      });
+      dev.addEventListener('gattserverdisconnected', () => { $('btn').textContent = '🔗 연결'; reconnect(); });
+    }
+    wantConnected = true;
+    await attach();
+  } catch (e) {
+    $('st').textContent = '연결 실패: ' + e.message;
+    $('btn').textContent = '🔗 다시 연결';
+  }
+});
+</script>
+</body>
+</html>
